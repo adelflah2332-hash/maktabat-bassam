@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#123b78">
+<title>مكتبة باسم الكربلائي</title>
+<style>
+:root{--navy:#123b78;--blue:#087fc4;--bg:#f3f6fc;--ink:#17243b;--muted:#64748b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif}
+header{background:linear-gradient(135deg,#102e63,#087fc4);color:white;padding:28px 18px 34px;border-radius:0 0 26px 26px}
+.wrap{max-width:760px;margin:auto;padding:0 16px}
+.brand{font-size:13px;opacity:.85}.hero{font-size:25px;font-weight:700;margin:10px 0 6px}.sub{font-size:14px;opacity:.9;line-height:1.8}
+.search{display:flex;gap:8px;margin-top:20px}.search input{flex:1;min-width:0;border:0;border-radius:14px;padding:14px;font-size:16px;outline:none}
+button,.btn{border:0;border-radius:12px;padding:12px 15px;background:var(--navy);color:white;font-size:14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+main{padding:18px 0 36px}.panel{background:white;border-radius:18px;padding:17px;margin:14px 0;box-shadow:0 5px 22px #1c37600c}
+h2{font-size:18px;margin:0 0 12px}.hint{font-size:13px;color:var(--muted);line-height:1.8}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button,.actions label{flex:1}
+input[type=file]{display:none}.track{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #edf0f5}.track:last-child{border:0}
+.track .info{flex:1;min-width:0}.track strong{display:block;font-size:14px;overflow-wrap:anywhere}.track small{color:var(--muted)}
+.track button{padding:9px 12px}.empty{text-align:center;padding:20px;color:var(--muted);font-size:14px;line-height:1.8}
+#player{width:100%;margin-top:14px}footer{text-align:center;color:var(--muted);font-size:12px;padding:12px 0 28px}
+.yt{background:#c62828}.light{background:#e8eef9;color:var(--navy)}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="brand">مكتبة صوتية شخصية</div>
+<div class="hero">مكتبة باسم الكربلائي</div>
+<div class="sub">ابحث عن القصائد، أضف ملفاتك الصوتية، واستمع إليها حتى دون اتصال بالإنترنت.</div>
+<div class="search"><input id="q" placeholder="ابحث عن قصيدة..." aria-label="ابحث عن قصيدة"><button id="searchBtn">بحث</button></div>
+</div></header>
+<main class="wrap">
+<section class="panel">
+<h2>البحث عن القصائد</h2>
+<p class="hint">يمكنك البحث في مكتبتك المحفوظة أو فتح نتائج البحث على يوتيوب.</p>
+<div class="actions">
+<button class="yt" id="ytBtn">ابحث في يوتيوب</button>
+<button class="light" id="clearBtn">مسح البحث</button>
+</div>
+</section>
+<section class="panel">
+<h2>مكتبتي الصوتية</h2>
+<p class="hint">أضف ملفات MP3 أو ملفات صوتية تملكها. تُحفظ على هذا الجهاز داخل المتصفح، ويمكن تشغيلها لاحقاً دون إنترنت.</p>
+<div class="actions">
+<label class="btn" for="files">＋ إضافة ملفات صوتية</label>
+<input id="files" type="file" accept="audio/*" multiple>
+</div>
+<div id="list"><div class="empty">لم تضف قصائد بعد.<br>اضغط «إضافة ملفات صوتية» للبدء.</div></div>
+<audio id="player" controls hidden></audio>
+</section>
+<section class="panel">
+<h2>طريقة الاستخدام</h2>
+<p class="hint">١. ابحث عن القصيدة باسمها.<br>٢. أضف ملفات الصوت المسموح لك باستخدامها من هاتفك.<br>٣. شغّلها من «مكتبتي الصوتية»؛ وبعد حفظها هنا تستطيع الاستماع إليها دون إنترنت على هذا الجهاز والمتصفح.</p>
+</section>
+</main>
+<footer class="wrap">مكتبة شخصية غير رسمية — ليست تابعة للفنان أو لقناته.</footer>
+<script>
+const DB='bassam-library', STORE='audio';
+let db;
+function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE,{keyPath:'id',autoIncrement:true});r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
+function req(tx){return new Promise((resolve,reject)=>{tx.onsuccess=()=>resolve(tx.result);tx.onerror=()=>reject(tx.error)})}
+async function allTracks(){return req(db.transaction(STORE).objectStore(STORE).getAll())}
+async function render(){
+ const tracks=await allTracks(), q=document.getElementById('q').value.trim().toLowerCase();
+ const list=document.getElementById('list'); list.innerHTML='';
+ const filtered=tracks.filter(t=>t.name.toLowerCase().includes(q));
+ if(!filtered.length){list.innerHTML='<div class="empty">'+(tracks.length?'لا توجد نتائج مطابقة.':'لم تضف قصائد بعد.')+'</div>';return}
+ filtered.forEach(t=>{
+  const row=document.createElement('div');row.className='track';
+  const info=document.createElement('div');info.className='info';
+  const name=document.createElement('strong');name.textContent=t.name;
+  const size=document.createElement('small');size.textContent=(t.blob.size/1024/1024).toFixed(1)+' MB';
+  info.append(name,size);
+  const play=document.createElement('button');play.textContent='تشغيل';play.onclick=()=>{const p=document.getElementById('player');p.src=URL.createObjectURL(t.blob);p.hidden=false;p.play()};
+  const del=document.createElement('button');del.textContent='حذف';del.className='light';del.onclick=async()=>{if(confirm('حذف '+t.name+' من المكتبة؟')){await req(db.transaction(STORE,'readwrite').objectStore(STORE).delete(t.id));render()}};
+  row.append(info,play,del);list.append(row);
+ });
+}
+document.getElementById('files').addEventListener('change',async e=>{
+ for(const f of e.target.files){if(f.type.startsWith('audio/')) await req(db.transaction(STORE,'readwrite').objectStore(STORE).add({name:f.name,blob:f}))}
+ e.target.value='';render();
+});
+document.getElementById('searchBtn').onclick=render;
+document.getElementById('q').addEventListener('input',render);
+document.getElementById('clearBtn').onclick=()=>{document.getElementById('q').value='';render()};
+document.getElementById('ytBtn').onclick=()=>{const q=document.getElementById('q').value.trim()||'باسم الكربلائي قصائد';location.href='https://www.youtube.com/results?search_query='+encodeURIComponent(q)};
+openDB().then(x=>{db=x;render()}).catch(()=>{document.getElementById('list').innerHTML='<div class="empty">تعذر فتح التخزين. افتح المكتبة عبر متصفح حديث.</div>'});
+</script>
+</body></html>
